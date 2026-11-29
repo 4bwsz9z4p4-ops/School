@@ -40,7 +40,7 @@ function make(){
 }
 function identity(){return '<div class="paper-head"><span>Jméno a příjmení: ………………………………………</span><span>Datum: ………………</span><span>Třída: ……………</span></div>'}
 function worksheet(v,i){
-  return `<article class="paper"><div>${identity()}<h3>Nýtové spoje – varianta ${i+1}</h3><p class="task"><strong>Úloha:</strong> Vypočítejte průměr a délku nýtu s půlkulatou hlavou pro spojení dvou plechů, každé o tloušťce ${v.s} mm.</p><p class="work-label"><strong>Řešení:</strong></p></div><div class="work-space"></div><p class="answerline">Odpověď: Ø nýtu je ………………… mm, délka nýtu je ………………………………… mm.</p></article>`;
+  return `<article class="paper"><div>${identity()}<h3>Nýtové spoje – varianta ${i+1}</h3><p class="task"><strong>Úloha:</strong> Vypočítejte průměr a délku nýtu s půlkulatou hlavou pro spojení dvou plechů, každý o tloušťce ${v.s} mm.</p><p class="work-label"><strong>Řešení:</strong></p></div><div class="work-space"></div><p class="answerline">Odpověď: Ø nýtu je ………………… mm, délka nýtu je ………………………………… mm.</p></article>`;
 }
 function solution(v,i){
   return `<article class="solution-sheet"><h2>${esc($('title').value.trim()||'Písemka – Nýt')} – varianta ${i+1}, řešení</h2><p>Tloušťka jednoho plechu: <strong>s = ${v.s} mm</strong>. Jsou spojovány dva plechy, proto spojovaná tloušťka je <strong>t = 2 × ${v.s} = ${v.joined} mm</strong>.</p><p>Průměr nýtu: Ø = 2 × t = 2 × ${v.joined} = <strong>${String(v.d).replace('.',',')} mm</strong>.</p><p>Délka nýtu: l = t + Ø × 1,3 = ${v.joined} + ${String(v.d).replace('.',',')} × 1,3 = <strong>${String(v.l).replace('.',',')} mm</strong>.</p><p class="result">Odpověď: Ø nýtu je ${String(v.d).replace('.',',')} mm, délka nýtu je ${String(v.l).replace('.',',')} mm.</p></article>`;
