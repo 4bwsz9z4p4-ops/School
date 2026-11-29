@@ -41,7 +41,7 @@ function make(){
 function identity(){return '<div class="paper-head"><span>Jméno a příjmení: ………………………………………</span><span>Datum: ………………</span><span>Třída: ……………</span></div>'}
 function worksheet(v,i){
   const title=esc($('title').value.trim()||'Písemka – Nýt');
-  return `<article class="paper"><div>${identity()}<h3>Nýtové spoje – varianta ${i+1}</h3><p class="task"><strong>Úloha:</strong> Vypočítejte průměr a délku nýtu s půlkulatou hlavou pro spojení dvou plechů, každé o tloušťce ${v.s} mm.</p><p class="work-label"><strong>Řešení:</strong></p></div><div class="work-space"></div><p class="answerline">Odpověď: Ø nýtu je ………………… mm, délka nýtu je ………………………………… mm.</p></article>`;
+  return `<article class="paper"><div>${identity()}<h3>Nýtové spoje – varianta ${i+1}</h3><p class="task"><strong>Úloha:</strong> Vypočítejte průměr a délku nýtu s půlkulatou hlavou pro spojení dvou plechů, každý o tloušťce ${v.s} mm.</p><p class="work-label"><strong>Řešení:</strong></p></div><div class="work-space"></div><p class="answerline">Odpověď: Ø nýtu je ………………… mm, délka nýtu je ………………………………… mm.</p></article>`;
 }
 function solution(v,i){
   const dExact=1.5*Math.sqrt(v.s);
