@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soudy v Česku – kvíz a kartičky</title>
+<meta name="claude:search" content="Mobilní výuková stránka o soudním systému České republiky pro žáky gymnázia. Obsahuje kvíz s výběrem odpovědí a známkou, otáčecí kartičky ve stylu Quizlet a spojovačku na čas. Pokrývá soustavu soudů, opravné prostředky, Ústavní soud a principy soudnictví.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3f4,#170a10);--card:light-dark(#fff,#26141c);--ink:light-dark(#1d0d14,#f7eef1);--mut:light-dark(#6d5660,#c4aab4);--cl:#8c1430;--cl2:light-dark(#8c1430,#e0577a);--bl:light-dark(#11457e,#7fb0ec);--gd:#ffc93c;--ok:light-dark(#1d7a46,#4cd38a);--bad:light-dark(#c0242f,#ff6b74);--ln:light-dark(#e6dde0,#3d2530)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible{outline:3px solid var(--gd);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--cl);color:#fff;padding:22px 0 0}
+header h1{font-size:clamp(32px,9vw,44px);font-weight:800}
+header p{margin:6px 0 16px;opacity:.85;font-size:15px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tabs button{background:rgba(255,255,255,.12);color:#fff;border-radius:14px 14px 0 0;font-weight:600;font-size:15px;padding:10px 4px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+ <div class="wrap">
+  <h1>Soudy v Česku</h1>
+  <p>Soustava soudů, opravné prostředky a principy soudnictví</p>
+  <div class="tabs" role="tablist">
+   <button id="t-kviz" role="tab" aria-selected="true" data-v="kviz">Kvíz</button>
+   <button id="t-karty" role="tab" aria-selected="false" data-v="karty">Kartičky</button>
+   <button id="t-spoj" role="tab" aria-selected="false" data-v="spoj">Spojovačka</button>
+  </div>
+ </div>
+</header>
+
+<style>
+main{padding:18px 0 40px}
+.view{display:none}.view.on{display:block}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:20px;padding:18px}
+.big{background:var(--cl2);color:#fff;font-weight:800;font-family:Archivo,sans-serif;font-size:18px;width:100%;padding:14px}
+:root:not([data-theme=light]) .big{color:light-dark(#fff,#1d0d14)}
+.ghost{background:transparent;border:2px solid var(--ln);font-weight:600;padding:10px 14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.muted{color:var(--mut);font-size:14px}
+.ladder{display:grid;gap:6px;margin:14px 0}
+.ladder div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 12px;border-radius:12px;font-weight:600;font-size:15px;color:#fff;background:var(--bl);margin-inline:auto;width:var(--w)}
+.ladder div span{font-weight:400;font-size:13px;opacity:.9;text-align:end}
+.ladder .us{background:var(--cl)}
+.ladder .two{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:none;padding:0}
+.ladder .two div{width:auto;margin:0}
+</style>
+<main class="wrap">
+
+<!-- KVÍZ -->
+<style>
+.qhead{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px;color:var(--mut);margin-bottom:8px}
+.streak{color:var(--cl2)}
+.bar{height:8px;background:var(--ln);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;background:var(--gd);width:0;transition:width .3s}
+.qtext{font-family:Archivo,sans-serif;font-weight:800;font-size:22px;line-height:1.2;margin:4px 0 16px}
+.opts{display:grid;gap:10px}
+.opts button{background:var(--card);border:2px solid var(--ln);text-align:start;padding:12px 14px;font-size:16px;display:flex;gap:10px;align-items:center}
+.opts button b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ln);font-size:14px}
+.opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opts button.ok b{background:var(--ok);color:#fff}
+.opts button.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}
+.opts button.bad b{background:var(--bad);color:#fff}
+.why{margin-top:14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--bl) 12%,var(--card));font-size:15px;display:none}
+.why.on{display:block;animation:pop .25s}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .3s}
+.grade{font-family:Archivo,sans-serif;font-weight:800;font-size:88px;line-height:1;color:var(--cl2);text-align:center}
+.miss{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.miss li{border-inline-start:4px solid var(--bad);padding:6px 10px;background:var(--bg);border-radius:8px;font-size:15px}
+.miss li b{display:block}
+</style>
+<section class="view on" id="v-kviz">
+ <div id="q-start" class="box">
+  <h2 style="font-size:26px">Vyzkoušej se</h2>
+  <p class="muted" style="margin:6px 0 0">Soustava soudů od nejnižšího po nejvyšší:</p>
+  <div class="ladder">
+   <div class="us" style="--w:100%">Ústavní soud <span>ústavní stížnost · Brno</span></div>
+   <div class="two" style="--w:96%"><div>Nejvyšší soud <span>dovolání</span></div><div>Nejvyšší správní <span>kasační stížnost</span></div></div>
+   <div style="--w:84%">Vrchní soudy <span>Praha, Olomouc</span></div>
+   <div style="--w:72%">Krajské soudy <span>8 + 6 poboček</span></div>
+   <div style="--w:60%">Okresní soudy <span>86</span></div>
+  </div>
+  <div class="row">
+   <button class="big" id="q-go">Kvíz – 12 otázek</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+   <button class="ghost" id="q-all">Všechny otázky (<span id="q-n"></span>)</button>
+  </div>
+  <p class="muted" id="q-best" style="text-align:center;margin:12px 0 0"></p>
+ </div>
+ <div id="q-play" class="box" hidden>
+  <div class="qhead"><span id="q-pos"></span><span class="streak" id="q-streak"></span><span id="q-score"></span></div>
+  <div class="bar"><i id="q-bar"></i></div>
+  <div class="qtext" id="q-text"></div>
+  <div class="opts" id="q-opts"></div>
+  <div class="why" id="q-why"></div>
+  <button class="big" id="q-next" style="margin-top:14px" hidden>Další</button>
+ </div>
+ <div id="q-end" class="box" hidden>
+  <p class="muted" style="text-align:center;margin:0">Známka</p>
+  <div class="grade" id="q-grade"></div>
+  <h2 id="q-res" style="text-align:center;font-size:24px;margin:8px 0 4px"></h2>
+  <p class="muted" id="q-msg" style="text-align:center;margin:0 0 14px"></p>
+  <div class="row"><button class="big" id="q-again">Hrát znovu</button></div>
+  <div class="row" style="margin-top:10px"><button class="ghost" id="q-retry" hidden>Jen chybné otázky</button></div>
+  <ul class="miss" id="q-miss"></ul>
+ </div>
+</section>
+
+<!-- KARTIČKY -->
+<style>
+.fc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;font-weight:600}
+.pill{padding:4px 10px;border-radius:99px;font-size:13px}
+.p-no{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.p-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.scene{perspective:1200px;height:min(62vh,420px);touch-action:pan-y;user-select:none}
+.flip{position:relative;height:100%;transition:transform .45s;transform-style:preserve-3d;cursor:pointer}
+.flip.turn{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:22px;padding:22px;display:flex;flex-direction:column;justify-content:center;text-align:center;box-shadow:0 8px 24px rgba(40,0,15,.12)}
+.front{background:var(--card);border:1px solid var(--ln)}
+.front h3{font-size:clamp(22px,6.5vw,30px);font-weight:800}
+.back{background:var(--bl);color:#fff;transform:rotateY(180deg);font-size:18px;line-height:1.45}
+:root:not([data-theme=light]) .back{color:light-dark(#fff,#0b1a2c)}
+.back ul{text-align:start;margin:0;padding-inline-start:20px}
+.tag{position:absolute;top:14px;inset-inline:0;font-size:13px;font-weight:600;color:var(--mut)}
+.back .tag{color:inherit;opacity:.75}
+.hint{position:absolute;bottom:14px;inset-inline:0;font-size:13px;color:var(--mut)}
+.swL{transform:translateX(-120%) rotate(-12deg)!important;opacity:0;transition:.3s}
+.swR{transform:translateX(120%) rotate(12deg)!important;opacity:0;transition:.3s}
+.fc-btns{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;margin-top:14px}
+.fc-btns .no{background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--bad);font-weight:800;border:2px solid var(--bad)}
+.fc-btns .yes{background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ok);font-weight:800;border:2px solid var(--ok)}
+.fc-btns .ghost{padding:10px}
+</style>
+<section class="view" id="v-karty">
+ <div class="fc-top"><span class="pill p-no" id="f-no"></span><span id="f-pos"></span><span class="pill p-ok" id="f-ok"></span></div>
+ <div id="f-area"></div>
+ <div class="fc-btns" id="f-btns">
+  <button class="no" id="f-n">✗ Ještě ne</button>
+  <button class="ghost" id="f-back" aria-label="Vrátit poslední kartu">↶</button>
+  <button class="yes" id="f-y">Umím ✓</button>
+ </div>
+ <p class="muted" style="text-align:center;margin:10px 0 0">Klepni na kartu pro otočení · táhni doleva/doprava</p>
+ <div class="row" style="margin-top:12px">
+  <button class="ghost" id="f-mix">Zamíchat</button>
+  <button class="ghost" id="f-side">Začít odpovědí</button>
+  <button class="ghost" id="f-reset">Od začátku</button>
+ </div>
+</section>
+
+<!-- SPOJOVAČKA -->
+<style>
+.mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.time{font-family:Archivo,sans-serif;font-weight:800;font-size:28px;color:var(--cl2)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid button{background:var(--card);border:2px solid var(--ln);padding:10px 8px;min-height:72px;font-size:15px;font-weight:600;line-height:1.25;transition:transform .15s,opacity .3s}
+.grid button.sel{border-color:var(--bl);background:color-mix(in srgb,var(--bl) 14%,var(--card));transform:scale(1.03)}
+.grid button.gone{opacity:0;pointer-events:none;transform:scale(.8)}
+.grid button.err{border-color:var(--bad);animation:shake .3s}
+</style>
+<section class="view" id="v-spoj">
+ <div class="box">
+  <div class="mhead"><div><h2 style="font-size:22px">Spoj dvojice</h2><span class="muted" id="m-best"></span></div><span class="time" id="m-time">0,0 s</span></div>
+  <div class="grid" id="m-grid"></div>
+  <div id="m-done" hidden style="text-align:center;margin-top:6px">
+   <h2 id="m-res" style="font-size:26px;margin-bottom:12px"></h2>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="big" id="m-new">Nová hra</button></div>
+ </div>
+</section>
+
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('soudy-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('soudy-'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- DATA: kartičky ---------- */
+const CARDS=[
+['Základy','K čemu slouží soudy?','Chrání dodržování práva. Jsou to nestranné a nezávislé instituce.'],
+['Základy','Co můžeš udělat, když ti někdo poruší právo?','Můžeš se domáhat nápravy u soudu. Soud tě také může předvolat.'],
+['Základy','Jaké jsou 4 typy soudnictví?',['civilní','trestní','správní','ústavní']],
+['Soustava','Vyjmenuj soudy od nejnižšího po nejvyšší',['okresní soudy','krajské soudy','vrchní soudy','Nejvyšší soud + Nejvyšší správní soud','Ústavní soud (stojí mimo soustavu obecných soudů)']],
+['Okresní soudy','Co řeší okresní soudy?',['občanskoprávní, pracovní a rodinné vztahy','méně závažné trestné činy']],
+['Okresní soudy','Kolik je okresních soudů a kde jsou?','86 – v každém okresním městě. 75 okresních, v Praze 10 obvodních (Praha 1–10) a v Brně Městský soud.'],
+['Krajské soudy','Kolik je krajských soudů?','8 soudů + 6 poboček'],
+['Krajské soudy','Co řeší krajské soudy?',['odvolání proti rozsudkům okresních soudů','právně složitější a společensky významné věci (ochrana osobnosti, autorská práva)','závažnější trestné činy (od 5 let odnětí svobody)']],
+['Krajské soudy','Od jaké trestní sazby soudí trestný čin rovnou krajský soud?','Od nejméně 5 let odnětí svobody.'],
+['Vrchní soudy','Kolik je vrchních soudů a kde sídlí?','Dva – v Praze a v Olomouci.'],
+['Vrchní soudy','Co dělají vrchní soudy?','Rozhodují o odvoláních proti rozsudkům krajských soudů.'],
+['Nejvyšší soud','Nejvyšší soud ČR – co to je?',['vrcholný soudní orgán','rozhoduje o dovoláních proti rozsudkům odvolacích soudů','sídlo v Brně']],
+['Opravné prostředky','Dovolání',"Mimořádný opravný prostředek proti rozsudku odvolacího soudu. Podává se k Nejvyššímu soudu."],
+['Opravné prostředky','Odvolání','Řádný opravný prostředek – k vyššímu soudu: z okresního na krajský, z krajského na vrchní.'],
+['Opravné prostředky','Kasační stížnost','Mimořádný opravný prostředek, o kterém rozhoduje Nejvyšší správní soud.'],
+['Opravné prostředky','Ústavní stížnost','Podává se k Ústavnímu soudu – až úplně na konci cesty.'],
+['Nejvyšší správní soud','Co řeší Nejvyšší správní soud?',['kasační stížnosti','volební věci','rozpuštění či obnovení politických stran a hnutí','sídlo v Brně']],
+['Ústavní soud','Jaký je hlavní úkol Ústavního soudu?','Dbá na dodržování ústavnosti.'],
+['Ústavní soud','O čem rozhoduje Ústavní soud?',['o ústavních stížnostech','o ústavní žalobě Senátu proti prezidentovi republiky']],
+['Ústavní soud','Lze se odvolat proti rozhodnutí Ústavního soudu?','Ne. Proti jeho rozhodnutí se odvolat nelze.'],
+['Ústavní soud','Kdo je předsedou Ústavního soudu?','Josef Baxa (předtím Pavel Rychetský).'],
+['Ústavní soud','Na jak dlouho je předseda Ústavního soudu volen?','Na 10 let.'],
+['Ústavní soud','Kde sídlí Ústavní soud?','V Brně – v budově bývalého Moravského zemského sněmu.'],
+['Brno','Které tři nejvyšší soudy sídlí v Brně?',['Nejvyšší soud','Nejvyšší správní soud','Ústavní soud']],
+['Principy','Vyjmenuj 6 principů fungování soudnictví',['právo na spravedlivý proces','nezávislost a nestrannost','rovnost a kontradiktornost','veřejnost','zákonný soud a soudce','předvídatelnost']],
+['Principy','Kdo jmenuje soudce?','Prezident republiky.'],
+['Principy','Nezávislost a nestrannost soudů','Soudce nesmí nikdo ovlivňovat a soudce nestraní žádné ze stran.'],
+['Principy','Princip rovnosti','Strany sporu mají před soudem stejné postavení a stejná práva.'],
+['Principy','Princip kontradiktornosti','Obě strany mohou předložit své důkazy a vyjádřit se k tvrzením té druhé.'],
+['Principy','Princip veřejnosti','Soudní jednání jsou zpravidla veřejná – může se přijít podívat kdokoli.'],
+['Principy','Princip zákonného soudu a soudce','O věci rozhoduje soud a soudce určený předem podle pravidel – nikdo si ho nemůže vybrat.'],
+['Principy','Princip předvídatelnosti','Podobné případy se rozhodují podobně, takže lidé vědí, co mohou čekat.'],
+['Bonus: historie','Milada Horáková','Politička odsouzená v politickém procesu v roce 1950 a popravená. O milost pro ni žádali i Einstein a Churchill.'],
+['Bonus: historie','Staroměstská exekuce (1621)','Poprava vůdců stavovského povstání na Staroměstském náměstí po bitvě na Bílé hoře.'],
+['Bonus: historie','Karl Hermann Frank','Nacistický pohlavár v protektorátu; po válce předán do Československa, odsouzen a veřejně popraven (1946).']
+];
+
+/* ---------- DATA: kvíz [otázka, správně, špatně×3, vysvětlení] ---------- */
+const QS=[
+['Který soud je v soustavě obecných soudů nejníže?','okresní soud',['krajský soud','vrchní soud','obvodní úřad'],'Okresní soudy jsou první, nejnižší stupeň.'],
+['Kolik je v Česku okresních soudů (včetně obvodních v Praze a Městského soudu v Brně)?','86',['14','42','120'],'75 okresních + 10 obvodních v Praze + Městský soud v Brně = 86.'],
+['Co NEŘEŠÍ okresní soud?','ústavní stížnost',['rodinné spory','pracovní spory','méně závažné trestné činy'],'Ústavní stížnost patří jen Ústavnímu soudu.'],
+['Kolik je krajských soudů?','8 soudů + 6 poboček',['14 soudů','2 soudy','6 soudů + 8 poboček'],'Krajských soudů je 8, k tomu 6 poboček.'],
+['Kterou věc soudí rovnou krajský soud (jako první)?','spor o ochranu osobnosti',['spor o výši nájmu','krádež v obchodě','rozvod'],'Krajský soud řeší složitější a společensky významné věci – ochranu osobnosti nebo autorská práva.'],
+['Trestný čin s jakou sazbou soudí rovnou krajský soud?','nejméně 5 let odnětí svobody',['nejméně 1 rok','nejméně 3 měsíce','jen doživotí'],'Závažnější trestné činy – od 5 let odnětí svobody.'],
+['Kam se odvoláš proti rozsudku okresního soudu?','ke krajskému soudu',['k vrchnímu soudu','k Ústavnímu soudu','k Nejvyššímu soudu'],'Odvolání jde vždy o stupeň výš: okresní → krajský.'],
+['Kam se odvoláš proti rozsudku krajského soudu (soudil jako první)?','k vrchnímu soudu',['k okresnímu soudu','k Nejvyššímu správnímu soudu','k Senátu'],'Krajský → vrchní soud.'],
+['Kde sídlí vrchní soudy?','v Praze a v Olomouci',['v Brně a v Ostravě','v Praze a v Brně','v Plzni a v Olomouci'],'Vrchní soudy jsou dva: Praha a Olomouc.'],
+['Jak se jmenuje mimořádný opravný prostředek k Nejvyššímu soudu?','dovolání',['odvolání','kasační stížnost','ústavní žaloba'],'Dovolání se podává proti rozsudku odvolacího soudu k Nejvyššímu soudu.'],
+['K jakému soudu se podává kasační stížnost?','k Nejvyššímu správnímu soudu',['k Nejvyššímu soudu','k Ústavnímu soudu','ke krajskému soudu'],'Kasační stížnost = Nejvyšší správní soud.'],
+['Který soud rozhoduje o rozpuštění politické strany?','Nejvyšší správní soud',['Ústavní soud','vrchní soud v Praze','Nejvyšší soud'],'NSS řeší i volební věci a rozpuštění či obnovení stran a hnutí.'],
+['Který soud řeší volební věci?','Nejvyšší správní soud',['okresní soud','Nejvyšší soud','vrchní soud'],'Volební věci patří Nejvyššímu správnímu soudu.'],
+['Který soud je „vrcholný soudní orgán“ pro civilní a trestní věci?','Nejvyšší soud ČR',['Ústavní soud','Nejvyšší správní soud','vrchní soud v Praze'],'Nejvyšší soud je vrcholem obecných soudů.'],
+['Kde sídlí Nejvyšší soud, Nejvyšší správní soud i Ústavní soud?','v Brně',['v Praze','v Olomouci','každý jinde'],'Všechny tři sídlí v Brně.'],
+['Jaký je hlavní úkol Ústavního soudu?','dbát na dodržování ústavnosti',['soudit krádeže','schvalovat zákony','volit prezidenta'],'Ústavní soud je soudním orgánem ochrany ústavnosti.'],
+['Kdo může podat ústavní žalobu proti prezidentovi?','Senát',['Poslanecká sněmovna','vláda','Nejvyšší soud'],'O ústavní žalobě Senátu proti prezidentovi rozhoduje Ústavní soud.'],
+['Můžeš se odvolat proti rozhodnutí Ústavního soudu?','ne, nelze to',['ano, k Nejvyššímu soudu','ano, k prezidentovi','ano, do 15 dnů'],'Proti rozhodnutí Ústavního soudu se odvolat nelze.'],
+['Kdo je předsedou Ústavního soudu?','Josef Baxa',['Pavel Rychetský','Petr Pavel','Milada Horáková'],'Josef Baxa; jeho předchůdcem byl Pavel Rychetský.'],
+['Na kolik let je volen předseda Ústavního soudu?','10 let',['4 roky','5 let','doživotně'],'Funkční období je 10 let.'],
+['Kdo jmenuje soudce?','prezident republiky',['premiér','ministr spravedlnosti','občané ve volbách'],'Soudce jmenuje prezident – to podporuje jejich nezávislost.'],
+['Který z těchto typů soudnictví v Česku NEexistuje?','vojenské',['civilní','trestní','správní'],'Typy podle prezentace: civilní, trestní, správní a ústavní.'],
+['Co znamená princip veřejnosti?','jednání jsou zpravidla veřejná',['soudce volí veřejnost','rozsudek schvaluje veřejnost','soudy platí veřejnost'],'Na soudní jednání se zpravidla může přijít podívat kdokoli.'],
+['Co znamená princip zákonného soudce?','soudce je určen předem podle pravidel',['soudce si vybere žalobce','soudce musí znát všechny zákony','soudce volí obžalovaný'],'Nikdo si nemůže vybrat, kdo bude jeho věc soudit.'],
+['Princip kontradiktornosti znamená, že…','obě strany se mohou vyjádřit k tvrzením té druhé',['soud nesmí měnit názor','rozhoduje vždy víc soudců','soudce nesmí klást otázky'],'Strany proti sobě předkládají důkazy a argumenty.'],
+['Co znamená princip předvídatelnosti?','podobné případy se rozhodují podobně',['soud předem oznámí rozsudek','soudce musí předvídat budoucnost','rozsudek nelze změnit'],'Lidé díky tomu vědí, co mohou od soudu čekat.'],
+['Které právo stojí na začátku principů soudnictví?','právo na spravedlivý proces',['právo na advokáta zdarma','právo vybrat si soudce','právo nemluvit s policií'],'Spravedlivý proces je základ – ostatní principy ho naplňují.'],
+['Kudy obvykle vede cesta: okresní soud → … → dovolání?','krajský soud (odvolání) → Nejvyšší soud',['vrchní soud → Ústavní soud','Ústavní soud → Nejvyšší soud','Nejvyšší správní soud → krajský soud'],'Odvolání ke krajskému soudu, potom dovolání k Nejvyššímu soudu.'],
+['Bonus: Kdo byl popraven po politickém procesu v roce 1950?','Milada Horáková',['Karl Hermann Frank','Josef Baxa','Pavel Rychetský'],'Milada Horáková – za její milost se přimlouvali i Einstein a Churchill.'],
+['Bonus: Kdy proběhla staroměstská exekuce?','1621',['1415','1945','1968'],'V roce 1621, po bitvě na Bílé hoře.']
+];
+
+/* ---------- DATA: spojovačka ---------- */
+const PAIRS=[['Kasační stížnost','Nejvyšší správní soud'],['Dovolání','Nejvyšší soud'],['Ústavní stížnost','Ústavní soud'],['Vrchní soudy','Praha a Olomouc'],['Okresních soudů','86'],['Krajské soudy','8 + 6 poboček'],['Předseda ÚS','Josef Baxa'],['Předseda ÚS je volen na','10 let'],['Soudce jmenuje','prezident'],['Krajský soud soudí trestné činy','od 5 let'],['Ochrana osobnosti','krajský soud'],['Rozpuštění strany','NSS'],['Ústavní žalobu na prezidenta podává','Senát'],['Odvolání proti rozsudku okresního soudu','krajský soud'],['Sídlo NS, NSS a ÚS','Brno'],['Rodinné spory','okresní soud']];
+
+/* ---------- přepínání ---------- */
+const views=['kviz','karty','spoj'];
+function show(v){views.forEach(x=>{$('v-'+x).classList.toggle('on',x===v);$('t-'+x).setAttribute('aria-selected',x===v)});if(v==='spoj'&&!mOn)newMatch();store.set('tab',v)}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+
+/* ---------- KVÍZ ---------- */
+let qset=[],qi=0,score=0,streak=0,misses=[],answered=false;
+$('q-n').textContent=QS.length;
+const bestTxt=()=>{const b=store.get('best',null);$('q-best').textContent=b?`Tvůj nejlepší výsledek: ${b} %`:''};bestTxt();
+function startQuiz(list){qset=shuf(list).map(q=>({q:q[0],a:q[1],o:shuf([q[1],...q[2]]),w:q[3],src:q}));qi=score=streak=0;misses=[];$('q-start').hidden=$('q-end').hidden=true;$('q-play').hidden=false;renderQ()}
+function renderQ(){const q=qset[qi];answered=false;
+ $('q-pos').textContent=`Otázka ${qi+1}/${qset.length}`;$('q-score').textContent=`Body: ${score}`;
+ $('q-streak').textContent=streak>=2?`${streak}× v řadě!`:'';
+ $('q-bar').style.width=(qi/qset.length*100)+'%';
+ $('q-text').textContent=q.q;
+ $('q-opts').innerHTML=q.o.map((o,i)=>`<button data-i="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('');
+ $('q-why').className='why';$('q-next').hidden=true}
+$('q-opts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||answered)return;answered=true;
+ const q=qset[qi],pick=q.o[b.dataset.i],ok=pick===q.a;
+ [...$('q-opts').children].forEach((x,i)=>{if(q.o[i]===q.a)x.classList.add('ok')});
+ if(ok){score++;streak++}else{streak=0;b.classList.add('bad','shake');misses.push(q)}
+ $('q-score').textContent=`Body: ${score}`;$('q-streak').textContent=streak>=2?`${streak}× v řadě!`:'';
+ $('q-why').innerHTML=`<b>${ok?'Správně!':'Vedle.'}</b> ${esc(q.w)}`;$('q-why').className='why on';
+ $('q-next').hidden=false;$('q-next').textContent=qi+1<qset.length?'Další':'Výsledek';$('q-next').focus({preventScroll:true})});
+$('q-next').addEventListener('click',()=>{qi++;if(qi<qset.length){renderQ();window.scrollTo({top:0})}else endQuiz()});
+function endQuiz(){$('q-play').hidden=true;$('q-end').hidden=false;$('q-bar').style.width='100%';
+ const p=Math.round(score/qset.length*100),g=p>=90?1:p>=75?2:p>=50?3:p>=30?4:5;
+ $('q-grade').textContent=g;$('q-res').textContent=`${score} z ${qset.length} (${p} %)`;
+ $('q-msg').textContent=['','Výborně! Jsi připravený na písemku.','Chvalitebně – už jen pár detailů.','Dobré. Projeď si kartičky a zkus to znovu.','Ještě to chce trénink – začni kartičkami.','Nevadí – kartičky ti pomůžou.'][g];
+ if(p>store.get('best',0))store.set('best',p);bestTxt();
+ $('q-retry').hidden=!misses.length;
+ $('q-miss').innerHTML=misses.length?'<p class="muted" style="margin:8px 0 0">Na tohle se podívej:</p>'+misses.map(m=>`<li><b>${esc(m.q)}</b>${esc(m.a)}</li>`).join(''):'';
+ window.scrollTo({top:0})}
+$('q-go').addEventListener('click',()=>startQuiz(shuf(QS).slice(0,12)));
+$('q-all').addEventListener('click',()=>startQuiz(QS));
+$('q-again').addEventListener('click',()=>{$('q-end').hidden=true;$('q-start').hidden=false});
+$('q-retry').addEventListener('click',()=>startQuiz(misses.map(m=>m.src)));
+
+/* ---------- KARTIČKY ---------- */
+let known=new Set(store.get('known',[])),deck=[],fi=0,hist=[],backFirst=false;
+const body=c=>Array.isArray(c)?'<ul>'+c.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':`<p style="margin:0">${esc(c)}</p>`;
+function buildDeck(mix){const idx=CARDS.map((_,i)=>i).filter(i=>!known.has(i));deck=mix?shuf(idx):idx;fi=0;hist=[];renderF()}
+function counts(){$('f-ok').textContent=`Umím ${known.size}`;$('f-no').textContent=`Zbývá ${CARDS.length-known.size}`}
+function renderF(){counts();const a=$('f-area');
+ if(fi>=deck.length){$('f-btns').style.visibility='hidden';$('f-pos').textContent='';
+  const all=known.size===CARDS.length;
+  a.innerHTML=`<div class="box" style="text-align:center;min-height:260px;display:grid;place-content:center;gap:12px"><h2 style="font-size:28px">${all?'Všechno umíš!':'Kolo hotové'}</h2><p class="muted" style="margin:0">${all?`Všech ${CARDS.length} karet v kapse. Zkus kvíz.`:`Zbývá ${CARDS.length-known.size} karet, které ještě nesedí.`}</p><button class="big" id="f-cont">${all?'Projít znovu od začátku':'Pokračovat se zbylými'}</button></div>`;
+  $('f-cont').addEventListener('click',()=>{if(all){known.clear();store.set('known',[])}buildDeck(true)});return}
+ $('f-btns').style.visibility='visible';$('f-pos').textContent=`${fi+1}/${deck.length}`;
+ const c=CARDS[deck[fi]],F=`<div class="tag">${esc(c[0])}</div><h3>${esc(c[1])}</h3>`,B=`<div class="tag">${esc(c[0])}</div>${body(c[2])}`;
+ a.innerHTML=`<div class="scene"><div class="flip" id="f-card" role="button" tabindex="0" aria-label="Otočit kartu"><div class="face front">${backFirst?B.replace('<ul>','<ul style="color:var(--ink)">'):F}<div class="hint">klepni a otoč</div></div><div class="face back">${backFirst?F:B}</div></div></div>`;
+ const card=$('f-card');let x0=null,dx=0,moved=false;
+ card.addEventListener('pointerdown',e=>{x0=e.clientX;dx=0;moved=false});
+ card.addEventListener('pointermove',e=>{if(x0==null)return;dx=e.clientX-x0;if(Math.abs(dx)>8){moved=true;card.parentNode.style.transform=`translateX(${dx}px) rotate(${dx/20}deg)`}});
+ const up=()=>{if(x0==null)return;card.parentNode.style.transform='';x0=null;if(Math.abs(dx)>90)mark(dx>0)};
+ card.addEventListener('pointerup',up);card.addEventListener('pointercancel',up);card.addEventListener('pointerleave',up);
+ card.addEventListener('click',()=>{if(!moved)card.classList.toggle('turn')});
+ card.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();card.classList.toggle('turn')}})}
+function mark(ok){if(fi>=deck.length)return;const i=deck[fi];hist.push([i,known.has(i)]);
+ if(ok)known.add(i);else known.delete(i);store.set('known',[...known]);
+ const s=document.querySelector('.scene');if(s){s.classList.add(ok?'swR':'swL');setTimeout(()=>{fi++;renderF()},230)}else{fi++;renderF()}}
+$('f-y').addEventListener('click',()=>mark(true));$('f-n').addEventListener('click',()=>mark(false));
+$('f-back').addEventListener('click',()=>{if(!hist.length)return;const[i,was]=hist.pop();was?known.add(i):known.delete(i);store.set('known',[...known]);fi--;renderF()});
+$('f-mix').addEventListener('click',()=>buildDeck(true));
+$('f-side').addEventListener('click',e=>{backFirst=!backFirst;e.target.textContent=backFirst?'Začít otázkou':'Začít odpovědí';renderF()});
+$('f-reset').addEventListener('click',()=>{known.clear();store.set('known',[]);buildDeck(false)});
+document.addEventListener('keydown',e=>{if(!$('v-karty').classList.contains('on'))return;if(e.key==='ArrowRight')mark(true);if(e.key==='ArrowLeft')mark(false)});
+buildDeck(false);
+
+/* ---------- SPOJOVAČKA ---------- */
+let mOn=false,mSel=null,mLeft=0,t0=0,tick=null;
+const fmt=ms=>(ms/1000).toFixed(1).replace('.',',')+' s';
+const mBest=()=>{const b=store.get('mbest',null);$('m-best').textContent=b?`Rekord: ${fmt(b)}`:'Co nejrychleji · chyba = +1 s'};mBest();
+function newMatch(){mOn=true;clearInterval(tick);const ps=[],seen=new Set();for(const p of shuf(PAIRS)){if(seen.has(p[0])||seen.has(p[1]))continue;seen.add(p[0]);seen.add(p[1]);ps.push(p);if(ps.length===6)break}mLeft=6;mSel=null;$('m-done').hidden=true;
+ const tiles=shuf(ps.flatMap((p,k)=>[[p[0],k],[p[1],k]]));
+ $('m-grid').innerHTML=tiles.map(t=>`<button data-k="${t[1]}">${esc(t[0])}</button>`).join('');
+ t0=Date.now();$('m-time').textContent=fmt(0);tick=setInterval(()=>$('m-time').textContent=fmt(Date.now()-t0),100)}
+$('m-grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('gone'))return;
+ if(!mSel){mSel=b;b.classList.add('sel');return}
+ if(mSel===b){b.classList.remove('sel');mSel=null;return}
+ if(mSel.dataset.k===b.dataset.k){[mSel,b].forEach(x=>{x.classList.remove('sel');x.classList.add('gone')});mSel=null;
+  if(--mLeft===0){clearInterval(tick);const ms=Date.now()-t0,b0=store.get('mbest',null),rec=!b0||ms<b0;if(rec)store.set('mbest',ms);mBest();
+   $('m-res').textContent=rec?`Nový rekord: ${fmt(ms)}!`:`Hotovo za ${fmt(ms)}`;$('m-done').hidden=false}}
+ else{const a=mSel;a.classList.remove('sel');[a,b].forEach(x=>{x.classList.add('err');setTimeout(()=>x.classList.remove('err'),320)});mSel=null;t0-=1000}});
+$('m-new').addEventListener('click',newMatch);
+
+show(store.get('tab','kviz'));
+}
+</script>
+</body>
+</html>
