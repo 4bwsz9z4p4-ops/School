@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generátor písemek</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#17212e;background:#f4f7fb}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:1240px;margin:28px auto;padding:0 20px 50px}
+h1{margin:0 0 6px;font-size:clamp(1.6rem,3vw,2.2rem)}
+.lead{margin:0 0 22px;color:#536274;line-height:1.5}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
+.card{background:#fff;border:1px solid #dce3ed;border-radius:14px;padding:18px;box-shadow:0 4px 16px #22334a0a}
+.settings{position:sticky;top:14px}
+.settings h2,.preview h2,.solutions h2.screen-h{margin:0 0 14px;font-size:1.15rem}
+.field{margin:12px 0}
+.field>label,.field>.lbl{display:block;font-weight:600;margin-bottom:5px}
+.field input[type=number],.field input[type=text],.field select{width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check{display:flex;gap:8px;align-items:center}
+.actions{display:grid;gap:8px;margin-top:16px}
+.actions button{border:1px solid #cbd5e1;border-radius:9px;padding:10px 12px;background:#fff;color:#17212e;font:inherit;font-weight:650;cursor:pointer;text-align:left}
+.actions .primary{background:#1763aa;border-color:#1763aa;color:#fff}
+.actions button:hover{filter:brightness(.96)}
+.notice{margin:14px 0 0;padding:11px;border-radius:9px;background:#eff6ff;color:#315275;font-size:.88rem;line-height:1.5}
+.status{font-size:.85rem;color:#64748b;margin:8px 0 0}
+.preview-scroll{overflow-x:auto}
+.pages{display:flex;flex-direction:column;gap:18px;align-items:center}
+/* ===== list A4 (190 × 277 mm = A4 minus okraje 10 mm) ===== */
+.page{width:190mm;height:277mm;flex:none;background:#fff;color:#111;box-shadow:0 3px 14px #22334a24;display:flex;flex-direction:column;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+.sheet{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:6mm 6mm 6mm;font-size:12pt;line-height:1.5}
+.page.two .sheet{font-size:11pt;padding:4mm 6mm 5mm}
+.page.two .sheet+.sheet{border-top:1px dashed #999;padding-top:12mm}
+.sheet-head{display:flex;justify-content:space-between;gap:4mm;white-space:nowrap;font-size:11pt}
+.sheet h3{text-align:center;font-size:15pt;margin:10mm 0 6mm}
+.page.two .sheet h3{font-size:13pt;margin:5mm 0 3mm}
+.task p{margin:0 0 2mm}
+.task .diagram{display:block;width:min(100%,130mm);height:auto;margin:3mm auto}
+.page.two .task .diagram{width:auto;max-width:100%;height:44mm}
+.work-label{font-weight:700;margin:5mm 0 0}
+.page.two .work-label{margin-top:3mm}
+.work{flex:1 1 0;min-height:10mm}
+.work-area{flex:1 1 0;min-height:0;display:flex;gap:4mm}
+.work-col{flex:1;display:flex;flex-direction:column;min-width:0}
+.fig{flex:none;width:78mm;padding-top:2mm}
+.fig .diagram{display:block;width:100%;height:auto;max-height:100%}
+.answer{margin:0;line-height:2.4} /* vyšší řádek pro ruční zápis */
+/* ===== řešení ===== */
+.solutions{margin-top:26px}
+.sol-wrap{width:190mm;margin:0 auto;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;padding:6mm;box-shadow:0 3px 14px #22334a24}
+.sol-title{font-size:14pt;margin:0 0 4mm}
+.sol-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm 5mm}
+.sol{border:1px solid #cfd8e3;border-radius:2mm;padding:3mm;font-size:10pt;line-height:1.4;break-inside:avoid;page-break-inside:avoid}
+.sol h4{font-size:10.5pt;margin:0 0 1.5mm}
+.sol p{margin:1mm 0}
+.sol .res{font-weight:700}
+.empty{color:#64748b}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.settings{position:static}}
+/* ===== tisk ===== */
+@page{size:A4;margin:10mm}
+@media print{
+  :root,body{background:#fff}
+  main{max-width:none;margin:0;padding:0}
+  main>h1,main>.lead,.settings,.preview>h2,.screen-h{display:none!important}
+  .layout{display:block}
+  .card{border:0;border-radius:0;padding:0;box-shadow:none;background:none}
+  .preview-scroll{overflow:visible}
+  .pages{display:block}
+  .page{height:276mm;box-shadow:none;break-after:page;page-break-after:always}
+  .page:last-child{break-after:auto;page-break-after:auto}
+  .solutions{margin:0}
+  .sol-wrap{box-shadow:none;padding:0;width:auto}
+  body[data-print=tasks] .solutions{display:none}
+  body[data-print=solutions] .preview{display:none}
+  body[data-print=all] .solutions{break-before:page;page-break-before:always}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="h1"></h1>
+  <p class="lead" id="lead"></p>
+  <div class="layout">
+    <section class="card settings">
+      <h2>Nastavení</h2>
+      <div class="field"><label for="count">Počet variant</label><input id="count" type="number" min="1" max="30" value="6"></div>
+      <div class="field"><label for="perPage">Zadání na stránku A4</label><select id="perPage"><option value="1">1 zadání na stránku</option><option value="2" selected>2 zadání na stránku (šetří papír)</option></select></div>
+      <div class="field"><label for="title">Název písemky</label><input id="title" type="text"></div>
+      <div id="optionFields"></div>
+      <div id="rangeFields"></div>
+      <div class="actions">
+        <button class="primary" id="generate" type="button">↻ Vygenerovat nové varianty</button>
+        <button id="printTasks" type="button">🖨 Tisknout zadání</button>
+        <button id="printSolutions" type="button">🖨 Tisknout řešení pro učitele</button>
+        <button id="printAll" type="button">🖨 Tisknout zadání + řešení</button>
+      </div>
+      <div class="field check" style="margin-top:14px"><input id="showSolutions" type="checkbox" checked><label for="showSolutions">Zobrazit řešení v náhledu</label></div>
+      <p class="status" id="status"></p>
+      <p class="notice" id="notice"></p>
+    </section>
+    <div>
+      <section class="card preview"><h2>Náhled zadání</h2><div class="preview-scroll"><div class="pages" id="pages"></div></div></section>
+      <section class="solutions" id="solutions"></section>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+/* =====================================================================
+   DEFINICE ÚLOHY – při tvorbě nového generátoru se mění jen tento blok
+   ===================================================================== */
+/* ---------- Úkol č. 6 – řezné podmínky pro soustružení načisto ---------- */
+(function(){
+  const css=`
+  .fill{border-collapse:collapse;width:100%;margin:2mm 0 0;font-size:10.5pt}
+  .fill th,.fill td{border:1px solid #444;padding:.6mm 2mm;line-height:1.25}
+  .fill th{background:#eee;font-weight:700}
+  .fill td.val{width:34%;text-align:center}
+  .fill td.un{width:18%;text-align:center}
+  .fill td.dots{color:#555}
+  .fill.wide{display:none}
+  .page.two .fill.tall{display:none}
+  .page.two .fill.wide{display:table;font-size:9pt;table-layout:fixed}
+  .page.two .fill.wide th,.page.two .fill.wide td{padding:.4mm 1mm;text-align:center;line-height:1.25}
+  .page.two .fill.wide td{height:8mm}
+  .page.two .task p{margin:0 0 1mm}
+  .sol table.mini{border-collapse:collapse;margin-top:1mm;font-size:9pt}
+  .sol table.mini td{border:1px solid #bbb;padding:.3mm 1.5mm}`;
+  document.head.insertAdjacentHTML('beforeend','<style>'+css+'</style>');
+})();
+
+/* Zařazení materiálů do skupin obrobitelnosti (oceli), druh obrábění 1 = soustružení.
+   [ČSN, stavy, skupina, EN (jen kde je jednoznačná)]  – stav 9 (zvláštní podmínky) vynechán */
+const MAT=[
+  ['10 370',[0,1],'16b',''],
+  ['11 373',[0,4],'15b','S235JR'],
+  ['11 500',[0,1],'13b','E295'],
+  ['11 600',[0,1,2],'12b','E335'],
+  ['11 700',[1,2],'12b','E360'],
+  ['11 800',[0,1],'11b',''],
+  ['12 010',[0,1],'16b','C10'],
+  ['12 020',[1,3],'15b','C15'],
+  ['12 020',[2],'15b','C15'],
+  ['12 060',[0],'12b','C55'],
+  ['12 060',[1,3],'13b','C55'],
+  ['12 060',[6],'12b','C55'],
+  ['12 071',[2],'13b',''],
+  ['12 071',[6],'8b',''],
+  ['12 081',[2],'13b',''],
+  ['12 081',[8],'8b',''],
+  ['13 240',[0],'11b',''],
+  ['13 240',[6],'10b',''],
+  ['14 100',[3],'12b',''],
+  ['15 241',[3],'14b',''],
+  ['16 240',[3],'14b',''],
+  ['16 720',[3],'12b',''],
+  ['17 022',[2],'12b','X20Cr13'],
+  ['19 083',[3],'14b',''],
+  ['19 855',[3],'9b','']
+];
+/* Opravný součinitel řezné rychlosti K_v1 podle obrobitelnosti (ST s. 720) */
+const KV1={'8b':0.25,'9b':0.32,'10b':0.4,'11b':0.5,'12b':0.63,'13b':0.8,'14b':1,'15b':1.26,'16b':1.6};
+/* Trvanlivost K_v4 (ST s. 720) */
+const KV4={P10:{30:1.11,45:1,60:0.93,90:0.84,120:0.77},P20:{30:1.13,45:1,60:0.91,90:0.81,120:0.74}};
+/* Řezné podmínky pro soustružení načisto, ocel 14b (ST s. 719): [v, f] pro r_ε = 0,5 | 1 | 2 mm */
+const TT={
+ P10:{
+  1.6:{0.5:[[277,.11],[260,.14],[244,.18]],1:[[249,.10],[238,.12],[227,.16]],1.5:[[227,.09],[219,.11],[208,.14]],3:[null,[203,.10],[195,.12]]},
+  3.2:{0.5:[[244,.18],[233,.22],[216,.28]],1:[[222,.16],[210,.20],[199,.28]],1.5:[[208,.14],[199,.18],[188,.22]],3:[null,[183,.16],[173,.20]]},
+  6.3:{1:[[204,.22],[194,.28],[183,.35]],1.5:[[193,.20],[185,.25],[177,.32]],3:[null,[168,.22],[159,.28]]},
+  12.5:{1:[[188,.31],[179,.40],[168,.50]],1.5:[[180,.28],[170,.36],[164,.45]],3:[null,[155,.31],[146,.40]]}},
+ P20:{
+  1.6:{0.5:[[186,.10],[182,.12],[177,.16]],1:[[165,.09],[161,.12],[159,.14]],1.5:[[155,.08],[150,.10],[145,.13]],3:[null,[139,.09],[136,.10]]},
+  3.2:{0.5:[[177,.16],[175,.18],[171,.22]],1:[[155,.14],[155,.17],[152,.21]],1.5:[[148,.12],[143,.16],[140,.20]],3:[null,[129,.14],[127,.18]]},
+  6.3:{1:[[152,.20],[150,.24],[145,.31]],1.5:[[141,.18],[139,.22],[136,.28]],3:[null,[125,.20],[123,.25]]},
+  12.5:{1:[[148,.28],[145,.33],[141,.42]],1.5:[[136,.26],[134,.31],[131,.40]],3:[null,[120,.28],[116,.35]]}}
+};
+const RA=[1.6,3.2,6.3,12.5],AA=[0.5,1,1.5,3],RR=[0.5,1,2],TS=[30,45,60,90,120];
+const SK={P10:'P10 (S1)',P20:'P20 (S2)'};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const within=(arr,r)=>arr.filter(x=>x>=r.min-1e-9&&x<=r.max+1e-9);
+const r2=x=>Math.round(x*100)/100;
+const f2=x=>Number(x).toFixed(2).replace('.',',');  /* vždy 2 desetinná místa (0,80; 111,20) */
+
+const TASK={
+  pageTitle:'Generátor písemek 8 – Řezné podmínky soustružení (Úkol č. 6)',
+  lead:'Varianty úlohy na určení obrobitelnosti, K_v1, etalonové řezné rychlosti, posuvu, hloubky třísky, řezné rychlosti a otáček. Hodnoty se berou ze Strojnických tabulek (Leinveber, Vávra) – Řezné podmínky pro soustružení, s. 719–720 – a z tabulky Zařazení materiálů do skupin obrobitelnosti.',
+  defaultTitle:'Řezné podmínky – soustružení',
+  notice:'Postup: materiál → skupina obrobitelnosti (druh obrábění 1) → K<sub>v1</sub> (ST s. 720); a = (D − d) / 2; v<sub>e</sub> a f z tabulky pro soustružení načisto (ST s. 719) podle břitu, R<sub>a</sub>, a, r<sub>ε</sub>; v<sub>c</sub> = v<sub>e</sub> · K<sub>v1</sub> (· K<sub>v4</sub>); n = 1000 · v<sub>c</sub> / (π · D).<br>Rozsahy R<sub>a</sub>, a a r<sub>ε</sub> berou jen hodnoty, které tabulka obsahuje (R<sub>a</sub> 1,6 / 3,2 / 6,3 / 12,5; a 0,5 / 1 / 1,5 / 3; r<sub>ε</sub> 0,5 / 1 / 2). Kombinace, které v tabulce chybí (např. a = 3 při r<sub>ε</sub> = 0,5), se nevygenerují.',
+  options:[
+    {id:'tool',label:'Materiál břitu nože',default:'P20',choices:[{value:'P20',label:'P20 (S2) – jako ve vzoru'},{value:'P10',label:'P10 (S1)'},{value:'mix',label:'náhodně P10 nebo P20'}]},
+    {id:'mat',label:'Materiály obrobku (jen třída 11 a 12)',default:'all',choices:[{value:'all',label:'všechny oceli třídy 11 a 12'},{value:'t11',label:'jen třída 11'},{value:'t12',label:'jen třída 12'},{value:'en',label:'jen oceli s označením EN (S235JR, E295, C55…)'},{value:'sample',label:'jen 11 500 (jako vzor)'}]},
+    {id:'life',label:'Trvanlivost břitu',default:'45',choices:[{value:'45',label:'T = 45 min (K_v4 = 1, jako vzor)'},{value:'var',label:'náhodně 30 / 45 / 60 / 90 / 120 min (počítá se K_v4)'}]},
+    {id:'pi',label:'Hodnota π',default:'314',choices:[{value:'314',label:'π = 3,14 (jako ve vzoru)'},{value:'exact',label:'π přesně (kalkulačka)'}]}
+  ],
+  ranges:[
+    {id:'D',label:'Průměr polotovaru D (mm)',min:20,max:100,step:1,lowest:10},
+    {id:'ra',label:'Drsnost Ra (µm) – 1,6 / 3,2 / 6,3 / 12,5',min:1.6,max:12.5,step:0.1,lowest:1.6},
+    {id:'a',label:'Hloubka třísky a (mm) – 0,5 / 1 / 1,5 / 3',min:0.5,max:3,step:0.5,lowest:0.5},
+    {id:'r',label:'Poloměr špičky r_ε (mm) – 0,5 / 1 / 2',min:0.5,max:2,step:0.5,lowest:0.5}
+  ],
+  generate(R,H,O){
+    const tool=O.tool==='mix'?pick(['P10','P20']):O.tool;
+    let mats=MAT.filter(m=>/^1[12]/.test(m[0]));         // obrábí se jen oceli třídy 11 a 12
+    if(O.mat==='t11')mats=mats.filter(m=>/^11/.test(m[0]));
+    if(O.mat==='t12')mats=mats.filter(m=>/^12/.test(m[0]));
+    if(O.mat==='en')mats=mats.filter(m=>m[3]);
+    if(O.mat==='sample')mats=MAT.filter(m=>m[0]==='11 500');
+    const m=pick(mats),stav=pick(m[1]);
+    const ra=pick(within(RA,R.ra)),a=pick(within(AA,R.a)),r=pick(within(RR,R.r));
+    if(ra===undefined||a===undefined||r===undefined)return null;
+    const row=TT[tool][ra][a];if(!row)return null;
+    const cell=row[RR.indexOf(r)];if(!cell)return null;
+    const D=H.rnd(R.D.min,R.D.max,1),d=D-2*a;
+    if(d<8)return null;
+    const T=O.life==='var'?pick(TS):45;
+    const kv1=KV1[m[2]],kv4=KV4[tool][T];
+    const ve=cell[0],f=cell[1];
+    const vc=r2(ve*kv1*(O.life==='var'?kv4:1));
+    const pi=O.pi==='exact'?Math.PI:3.14;
+    const piD=O.pi==='exact'?pi*D:r2(3.14*D);
+    const n=r2(1000*vc/piD);
+    return {tool,csn:m[0],stav,en:m[3],grp:m[2],ra,a,r,D,d,T,kv1,kv4,ve,f,vc,piD,n,life:O.life,obr:'given',piMode:O.pi};
+  },
+  task(v,H){
+    const mat=`${v.csn}.${v.stav}${v.en?'/'+v.en:''}`;
+    const dots='<td class="val dots">…………………</td>';
+    const rows=[
+      ['obrobitelnost',v.obr==='given'?`<td class="val">${v.grp}</td>`:dots,'---'],
+      ['koeficient – <b>K<sub>v1</sub></b> obrobitelnosti',dots,'---'],
+      ...(v.life==='var'?[['koeficient – <b>K<sub>v4</sub></b> trvanlivosti',dots,'---']]:[]),
+      ['hloubka třísky – <b>a</b>',dots,'mm'],
+      ['řezná rychlost – <b>v<sub>e</sub></b>',dots,'m·min<sup>−1</sup>'],
+      ['posuv – <b>f</b>',dots,'mm·ot<sup>−1</sup>'],
+      ['řezná rychlost – <b>v<sub>c</sub></b>',dots,'m·min<sup>−1</sup>'],
+      ['otáčky – <b>n</b>',dots,'min<sup>−1</sup>']
+    ];
+    const wide=[['obrobitelnost','---',v.obr==='given'?v.grp:''],['K<sub>v1</sub>','---',''],...(v.life==='var'?[['K<sub>v4</sub>','---','']]:[]),['a','mm',''],['v<sub>e</sub>','m·min<sup>−1</sup>',''],['f','mm·ot<sup>−1</sup>',''],['v<sub>c</sub>','m·min<sup>−1</sup>',''],['n','min<sup>−1</sup>','']];
+    return `<p>Vypočtěte doporučené otáčky vřetene soustruhu, hloubku třísky a řeznou rychlost v<sub>c</sub>. Z tabulek určete ${v.obr==='given'?'':'obrobitelnost a '}koeficient obrobitelnosti materiálu, ${v.life==='var'?'koeficient trvanlivosti, ':''}etalonovou řeznou rychlost a posuv pro soustružení oceli <b>${H.esc(mat).replace(' ','&nbsp;')}</b> z Ø ${v.D} na Ø ${v.d} ubíracím nožem stranovým ČSN 22 3716 ${SK[v.tool]} při trvanlivosti T = ${v.T} minut. Poloměr špičky nože bude ${H.f(v.r)} mm, opracování proveďte na Ra = ${H.f(v.ra)}.</p>
+<p>Po provedených výpočtech doplňte do tabulky chybějící údaje:</p>
+<table class="fill tall"><tr><th>Výpočet</th><th>Hodnota</th><th>Jednotky</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td>${r[1]}<td class="un">${r[2]}</td></tr>`).join('')}</table>
+<table class="fill wide"><tr>${wide.map(c=>`<th>${c[0]}${c[1]!=='---'?`<br>[${c[1]}]`:''}</th>`).join('')}</tr><tr>${wide.map(c=>`<td>${c[2]}</td>`).join('')}</tr></table>`;
+  },
+  answer(){return 'Odpověď: otáčky volíme nejbližší nižší dle konstrukce stroje, n<sub>stroje</sub> ≤ ……………… min<sup>−1</sup>'},
+  solution(v,H){
+    const mat=`${v.csn}.${v.stav}${v.en?' / '+v.en:''}`;
+    const piTxt=v.piMode==='exact'?'π':'3,14';
+    const kv4Line=v.life==='var'?`<p>K<sub>v4</sub> (${v.tool}, T = ${v.T} min, ST s. 720) = <b>${f2(v.kv4)}</b></p>`:'';
+    const vcLine=v.life==='var'
+      ?`v<sub>c</sub> = v<sub>e</sub> · K<sub>v1</sub> · K<sub>v4</sub> = ${v.ve} · ${f2(v.kv1)} · ${f2(v.kv4)} = <b>${f2(v.vc)}</b> m·min<sup>−1</sup>`
+      :`v<sub>c</sub> = v<sub>e</sub> · K<sub>v1</sub> = ${v.ve} · ${f2(v.kv1)} = <b>${f2(v.vc)}</b> m·min<sup>−1</sup>`;
+    return `<p>Ocel ${H.esc(mat)}: tabulka zařazení, ČSN ${v.csn}, stav ${v.stav}, druh obrábění 1 → <b>${v.grp}</b>; K<sub>v1</sub> (ST s. 720) = <b>${f2(v.kv1)}</b></p>
+${kv4Line}
+<p>a = (D − d) / 2 = (${v.D} − ${v.d}) / 2 = <b>${f2(v.a)}</b> mm</p>
+<p>ST s. 719 (${v.tool}, Ra ${H.f(v.ra)}, a = ${H.f(v.a)} mm, r<sub>ε</sub> = ${H.f(v.r)} mm): v<sub>e</sub> = <b>${v.ve}</b> m·min<sup>−1</sup>, f = <b>${f2(v.f)}</b> mm·ot<sup>−1</sup></p>
+<p>${vcLine}</p>
+<p>n = 1000 · v<sub>c</sub> / (π · D) = 1000 · ${f2(v.vc)} / (${piTxt} · ${v.D}) = ${H.f(r2(1000*v.vc),0)} / ${f2(v.piD)}</p>
+<p class="res">n = ${f2(v.n)} min<sup>−1</sup> → volíme nejbližší nižší otáčky stroje</p>
+<table class="mini"><tr><td>${v.grp}</td><td>K<sub>v1</sub> ${f2(v.kv1)}</td>${v.life==='var'?`<td>K<sub>v4</sub> ${f2(v.kv4)}</td>`:''}<td>a ${f2(v.a)}</td><td>v<sub>e</sub> ${v.ve}</td><td>f ${f2(v.f)}</td><td>v<sub>c</sub> ${f2(v.vc)}</td><td>n ${f2(v.n)}</td></tr></table>`;
+  }
+};
+/* =====================================================================
+   OBECNÝ ENGINE – neměnit
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const H={
+  /* náhodné číslo z intervalu s krokem (např. 0.5) */
+  rnd(min,max,step=1){const n=Math.floor((max-min)/step+1e-9);const dec=(String(step).split('.')[1]||'').length;return Number((min+step*Math.floor(Math.random()*(n+1))).toFixed(dec))},
+  /* české formátování čísla: desetinná čárka, max. dec desetinných míst */
+  f(x,dec=2){return Number(x).toLocaleString('cs-CZ',{maximumFractionDigits:dec,useGrouping:false})},
+  esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))},
+  gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a}
+};
+let variants=[];
+function setupPage(){
+  document.title=TASK.pageTitle;$('h1').textContent=TASK.pageTitle;$('lead').textContent=TASK.lead;
+  $('notice').innerHTML=TASK.notice;$('title').value=TASK.defaultTitle;
+  $('optionFields').innerHTML=(TASK.options||[]).map(o=>`<div class="field"><label for="opt_${o.id}">${o.label}</label><select id="opt_${o.id}">${o.choices.map(c=>`<option value="${c.value}"${c.value===o.default?' selected':''}>${c.label}</option>`).join('')}</select></div>`).join('');
+  (TASK.options||[]).forEach(o=>$('opt_'+o.id).addEventListener('change',make));
+  $('rangeFields').innerHTML=TASK.ranges.map(r=>`<div class="field"><span class="lbl">${r.label}, od–do</span><div class="row"><input id="${r.id}Min" type="number" step="${r.step||1}" value="${r.min}" aria-label="${H.esc(r.label)} od"><input id="${r.id}Max" type="number" step="${r.step||1}" value="${r.max}" aria-label="${H.esc(r.label)} do"></div></div>`).join('');
+}
+function readRanges(){
+  const R={};
+  for(const r of TASK.ranges){
+    const min=Number($(r.id+'Min').value),max=Number($(r.id+'Max').value);
+    if(!Number.isFinite(min)||!Number.isFinite(max)||min>max||(r.lowest!==undefined&&min<r.lowest)){alert(`Zkontrolujte rozsah: ${r.label}. Hodnota „od“ nesmí být větší než „do“${r.lowest!==undefined?` a nejmenší povolená hodnota je ${H.f(r.lowest)}`:''}.`);return null}
+    R[r.id]={min,max,step:r.step||1};
+  }
+  return R;
+}
+/* při chybě v nastavení: náhled ukazuje dál předchozí varianty, ale stav to musí říct */
+function failStatus(){$('status').textContent=variants.length?'⚠ Nové varianty se nevytvořily – upravte nastavení. Náhled ukazuje předchozí varianty.':'⚠ Varianty se nevytvořily – upravte nastavení.'}
+function make(){
+  const R=readRanges();if(!R){failStatus();return}
+  const O={};(TASK.options||[]).forEach(o=>O[o.id]=$('opt_'+o.id).value);
+  const count=Math.min(30,Math.max(1,Math.round(Number($('count').value))||6));
+  const seen=new Set(),nove=[];let fails=0;   // nové varianty se převezmou, jen když se povedou
+  while(nove.length<count&&fails<2000){
+    const v=TASK.generate(R,H,O);
+    if(!v){fails++;continue}
+    const key=JSON.stringify(v);
+    if(seen.has(key)&&fails<1000){fails++;continue}  // přednostně různé varianty
+    seen.add(key);nove.push(v);
+  }
+  if(!nove.length){alert('Z těchto rozsahů nelze sestavit žádnou platnou variantu. Upravte rozsahy.');failStatus();return}
+  variants=nove;
+  $('status').textContent=variants.length<count?`Vytvořeno jen ${variants.length} variant – rozsahy jsou příliš úzké.`:(seen.size<variants.length?'Pozor: rozsahy jsou úzké, některé varianty se opakují.':`Vytvořeno ${variants.length} různých variant.`);
+  render();
+}
+function head(){return '<div class="sheet-head"><span>Datum: …………………</span><span>Třída: ……………</span><span>Jméno a příjmení: ………………………………………</span></div>'}
+function sheet(v,i,per){
+  const t=H.esc($('title').value.trim()||TASK.defaultTitle);
+  /* TASK.figure (nepovinné): obrázek – při 1 zadání na stránku pod textem, při 2 na stránku vpravo vedle místa na řešení */
+  const fig=TASK.figure?TASK.figure(v,H,i):'';
+  const body=fig&&per===2
+    ?`<div class="task">${TASK.task(v,H,i)}</div><div class="work-area"><div class="work-col"><p class="work-label">Řešení:</p><div class="work"></div></div><div class="fig">${fig}</div></div>`
+    :`<div class="task">${TASK.task(v,H,i)}${fig}</div><p class="work-label">Řešení:</p><div class="work"></div>`;
+  return `<article class="sheet">${head()}<h3>${t} – varianta ${i+1}</h3>${body}<p class="answer">${TASK.answer(v,H,i)}</p></article>`;
+}
+function render(){
+  if(!variants.length){$('pages').innerHTML='<p class="empty">Klikněte na „Vygenerovat nové varianty“.</p>';$('solutions').innerHTML='';return}
+  const per=Number($('perPage').value);const sheets=variants.map((v,i)=>sheet(v,i,per));const pages=[];
+  for(let i=0;i<sheets.length;i+=per){
+    const chunk=sheets.slice(i,i+per);
+    if(per===2&&chunk.length===1)chunk.push('<div class="sheet"></div>');
+    pages.push(`<section class="page ${per===2?'two':'one'}">${chunk.join('')}</section>`);
+  }
+  $('pages').innerHTML=pages.join('');
+  const t=H.esc($('title').value.trim()||TASK.defaultTitle);
+  $('solutions').innerHTML=`<div class="card"><h2 class="screen-h">Řešení pro učitele</h2><div class="sol-wrap"><h2 class="sol-title">${t} – řešení pro učitele</h2><div class="sol-grid">${variants.map((v,i)=>`<article class="sol"><h4>Varianta ${i+1}</h4>${TASK.solution(v,H,i)}</article>`).join('')}</div></div></div>`;
+  $('solutions').style.display=$('showSolutions').checked?'':'none';
+}
+function doPrint(mode){
+  if(!variants.length)return;
+  document.body.dataset.print=mode;
+  $('solutions').style.display=(mode==='tasks')?'none':'';
+  window.print();
+}
+window.addEventListener('afterprint',()=>{delete document.body.dataset.print;$('solutions').style.display=$('showSolutions').checked?'':'none'});
+setupPage();
+$('generate').addEventListener('click',make);
+$('perPage').addEventListener('change',render);
+$('title').addEventListener('input',render);
+$('showSolutions').addEventListener('change',render);
+$('printTasks').addEventListener('click',()=>doPrint('tasks'));
+$('printSolutions').addEventListener('click',()=>doPrint('solutions'));
+$('printAll').addEventListener('click',()=>doPrint('all'));
+make();
+</script>
+</body>
+</html>

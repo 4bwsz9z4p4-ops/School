@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generátor písemek</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#17212e;background:#f4f7fb}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:1240px;margin:28px auto;padding:0 20px 50px}
+h1{margin:0 0 6px;font-size:clamp(1.6rem,3vw,2.2rem)}
+.lead{margin:0 0 22px;color:#536274;line-height:1.5}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
+.card{background:#fff;border:1px solid #dce3ed;border-radius:14px;padding:18px;box-shadow:0 4px 16px #22334a0a}
+.settings{position:sticky;top:14px}
+.settings h2,.preview h2,.solutions h2.screen-h{margin:0 0 14px;font-size:1.15rem}
+.field{margin:12px 0}
+.field>label,.field>.lbl{display:block;font-weight:600;margin-bottom:5px}
+.field input[type=number],.field input[type=text],.field select{width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check{display:flex;gap:8px;align-items:center}
+.actions{display:grid;gap:8px;margin-top:16px}
+.actions button{border:1px solid #cbd5e1;border-radius:9px;padding:10px 12px;background:#fff;color:#17212e;font:inherit;font-weight:650;cursor:pointer;text-align:left}
+.actions .primary{background:#1763aa;border-color:#1763aa;color:#fff}
+.actions button:hover{filter:brightness(.96)}
+.notice{margin:14px 0 0;padding:11px;border-radius:9px;background:#eff6ff;color:#315275;font-size:.88rem;line-height:1.5}
+.status{font-size:.85rem;color:#64748b;margin:8px 0 0}
+.preview-scroll{overflow-x:auto}
+.pages{display:flex;flex-direction:column;gap:18px;align-items:center}
+/* ===== list A4 (190 × 277 mm = A4 minus okraje 10 mm) ===== */
+.page{width:190mm;height:277mm;flex:none;background:#fff;color:#111;box-shadow:0 3px 14px #22334a24;display:flex;flex-direction:column;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+.sheet{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:6mm 6mm 6mm;font-size:12pt;line-height:1.5}
+.page.two .sheet{font-size:11pt;padding:4mm 6mm 5mm}
+.page.two .sheet+.sheet{border-top:1px dashed #999;padding-top:12mm}
+.sheet-head{display:flex;justify-content:space-between;gap:4mm;white-space:nowrap;font-size:11pt}
+.sheet h3{text-align:center;font-size:15pt;margin:10mm 0 6mm}
+.page.two .sheet h3{font-size:13pt;margin:5mm 0 3mm}
+.task p{margin:0 0 2mm}
+.task .diagram{display:block;width:min(100%,130mm);height:auto;margin:3mm auto}
+.page.two .task .diagram{width:auto;max-width:100%;height:44mm}
+.work-label{font-weight:700;margin:5mm 0 0}
+.page.two .work-label{margin-top:3mm}
+.work{flex:1 1 0;min-height:10mm}
+.work-area{flex:1 1 0;min-height:0;display:flex;gap:4mm}
+.work-col{flex:1;display:flex;flex-direction:column;min-width:0}
+.fig{flex:none;width:78mm;padding-top:2mm}
+.fig .diagram{display:block;width:100%;height:auto;max-height:100%}
+.answer{margin:0;line-height:2.4} /* vyšší řádek pro ruční zápis */
+/* ===== řešení ===== */
+.solutions{margin-top:26px}
+.sol-wrap{width:190mm;margin:0 auto;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;padding:6mm;box-shadow:0 3px 14px #22334a24}
+.sol-title{font-size:14pt;margin:0 0 4mm}
+.sol-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm 5mm}
+.sol{border:1px solid #cfd8e3;border-radius:2mm;padding:3mm;font-size:10pt;line-height:1.4;break-inside:avoid;page-break-inside:avoid}
+.sol h4{font-size:10.5pt;margin:0 0 1.5mm}
+.sol p{margin:1mm 0}
+.sol .res{font-weight:700}
+.empty{color:#64748b}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.settings{position:static}}
+/* ===== tisk ===== */
+@page{size:A4;margin:10mm}
+@media print{
+  :root,body{background:#fff}
+  main{max-width:none;margin:0;padding:0}
+  main>h1,main>.lead,.settings,.preview>h2,.screen-h{display:none!important}
+  .layout{display:block}
+  .card{border:0;border-radius:0;padding:0;box-shadow:none;background:none}
+  .preview-scroll{overflow:visible}
+  .pages{display:block}
+  .page{height:276mm;box-shadow:none;break-after:page;page-break-after:always}
+  .page:last-child{break-after:auto;page-break-after:auto}
+  .solutions{margin:0}
+  .sol-wrap{box-shadow:none;padding:0;width:auto}
+  body[data-print=tasks] .solutions{display:none}
+  body[data-print=solutions] .preview{display:none}
+  body[data-print=all] .solutions{break-before:page;page-break-before:always}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="h1"></h1>
+  <p class="lead" id="lead"></p>
+  <div class="layout">
+    <section class="card settings">
+      <h2>Nastavení</h2>
+      <div class="field"><label for="count">Počet variant</label><input id="count" type="number" min="1" max="30" value="6"></div>
+      <div class="field"><label for="perPage">Zadání na stránku A4</label><select id="perPage"><option value="1">1 zadání na stránku</option><option value="2" selected>2 zadání na stránku (šetří papír)</option></select></div>
+      <div class="field"><label for="title">Název písemky</label><input id="title" type="text"></div>
+      <div id="optionFields"></div>
+      <div id="rangeFields"></div>
+      <div class="actions">
+        <button class="primary" id="generate" type="button">↻ Vygenerovat nové varianty</button>
+        <button id="printTasks" type="button">🖨 Tisknout zadání</button>
+        <button id="printSolutions" type="button">🖨 Tisknout řešení pro učitele</button>
+        <button id="printAll" type="button">🖨 Tisknout zadání + řešení</button>
+      </div>
+      <div class="field check" style="margin-top:14px"><input id="showSolutions" type="checkbox" checked><label for="showSolutions">Zobrazit řešení v náhledu</label></div>
+      <p class="status" id="status"></p>
+      <p class="notice" id="notice"></p>
+    </section>
+    <div>
+      <section class="card preview"><h2>Náhled zadání</h2><div class="preview-scroll"><div class="pages" id="pages"></div></div></section>
+      <section class="solutions" id="solutions"></section>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+/* =====================================================================
+   DEFINICE ÚLOHY – při tvorbě nového generátoru se mění jen tento blok
+   ===================================================================== */
+const TASK={
+  pageTitle:'Generátor písemek 3 – Kuželovitost',
+  lead:'Výpočet kuželovitosti a sklonu komolého kužele s nákresem. Náhodné varianty, tisk 1 nebo 2 zadání na stránku, řešení pro učitele zvlášť.',
+  defaultTitle:'Písemka – Kuželovitost',
+  notice:'Kuželovitost K = (D − d) / L, sklon S = K / 2 = (D − d) / (2L). Výsledek ve tvaru 1 : x (x na setiny).',
+  ranges:[
+    {id:'D',label:'Větší průměr D (mm)',min:90,max:110,step:1,lowest:2},
+    {id:'d',label:'Menší průměr d (mm)',min:60,max:85,step:1,lowest:1},
+    {id:'L',label:'Délka kužele L (mm)',min:100,max:300,step:1,lowest:1}
+  ],
+  generate(R,H){
+    const D=H.rnd(R.D.min,R.D.max,R.D.step), d=H.rnd(R.d.min,R.d.max,R.d.step), L=H.rnd(R.L.min,R.L.max,R.L.step);
+    if(D<=d)return null;
+    return {D,d,L};
+  },
+  diagram(v,i){
+    const cy=101,lx=110,rx=400,R=61,r=Math.max(16,R*v.d/v.D);
+    const tL=cy-R,bL=cy+R,tR=cy-r,bR=cy+r,m=`arr${i}`,dl=70,dr=478,db=205,o=9;
+    return `<svg class="diagram" xmlns="http://www.w3.org/2000/svg" width="520" height="230" viewBox="0 0 520 230" role="img" aria-label="Nákres komolého kužele"><defs><marker id="${m}" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L8 4.5L0 9" fill="none" stroke="#222" stroke-width="1.3"/></marker></defs><g fill="none" stroke="#222" stroke-width="1.5"><path d="M${lx} ${tL}V${bL} M${rx} ${tR}V${bR} M${lx} ${tL}L${rx} ${tR} M${lx} ${bL}L${rx} ${bR}" stroke-width="2.6"/><path d="M${lx} ${tL}H${dl} M${lx} ${bL}H${dl} M${rx} ${tR}H${dr} M${rx} ${bR}H${dr} M${lx} ${bL}V${db} M${rx} ${bR}V${db}" stroke="#666" stroke-width="1"/><path d="M${dl} ${tL}V${bL}" marker-start="url(#${m})" marker-end="url(#${m})"/><path d="M${dr} ${tR}V${bR}" marker-start="url(#${m})" marker-end="url(#${m})"/><path d="M${lx} ${db}H${rx}" marker-start="url(#${m})" marker-end="url(#${m})"/><path d="M95 ${cy}H409" stroke="#888" stroke-dasharray="9 4 2 4" stroke-width="1"/></g><g fill="#111" font-family="Arial,sans-serif" font-size="20"><text x="${dl-o}" y="${cy}" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 ${dl-o} ${cy})" stroke="#fff" stroke-width="5" paint-order="stroke fill">D = ${v.D}</text><text x="${dr+o}" y="${cy}" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 ${dr+o} ${cy})" stroke="#fff" stroke-width="5" paint-order="stroke fill">d = ${v.d}</text><text x="252" y="${db-7}" text-anchor="middle">L = ${v.L}</text></g></svg>`;
+  },
+  figure(v,H,i){return this.diagram(v,i)},
+  task(v,H,i){
+    return `<p>Na obrázku je komolý kužel s danými rozměry. Vypočítejte kuželovitost a sklon komolého kužele. Výsledky zapište ve tvaru 1 : x.</p>`;
+  },
+  answer(){return 'Odpověď: kuželovitost K = 1 : ……………… , sklon S = 1 : ………………'},
+  solution(v,H){
+    const delta=v.D-v.d, g=H.gcd(delta,v.L), g2=H.gcd(delta,2*v.L);
+    const xK=v.L/delta, xS=2*v.L/delta;
+    return `<p>K = (D − d) / L = (${H.f(v.D)} − ${H.f(v.d)}) / ${H.f(v.L)} = ${delta}/${v.L}${g>1?` = ${delta/g}/${v.L/g}`:''} = <b>1 : ${H.f(xK)}</b></p>
+<p>S = K / 2 = ${delta}/${2*v.L}${g2>1?` = ${delta/g2}/${2*v.L/g2}`:''} = <b>1 : ${H.f(xS)}</b></p>
+<p class="res">K = 1 : ${H.f(xK)}, S = 1 : ${H.f(xS)}</p>`;
+  }
+};
+/* =====================================================================
+   OBECNÝ ENGINE – neměnit
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const H={
+  /* náhodné číslo z intervalu s krokem (např. 0.5) */
+  rnd(min,max,step=1){const n=Math.floor((max-min)/step+1e-9);const dec=(String(step).split('.')[1]||'').length;return Number((min+step*Math.floor(Math.random()*(n+1))).toFixed(dec))},
+  /* české formátování čísla: desetinná čárka, max. dec desetinných míst */
+  f(x,dec=2){return Number(x).toLocaleString('cs-CZ',{maximumFractionDigits:dec,useGrouping:false})},
+  esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))},
+  gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a}
+};
+let variants=[];
+function setupPage(){
+  document.title=TASK.pageTitle;$('h1').textContent=TASK.pageTitle;$('lead').textContent=TASK.lead;
+  $('notice').innerHTML=TASK.notice;$('title').value=TASK.defaultTitle;
+  $('optionFields').innerHTML=(TASK.options||[]).map(o=>`<div class="field"><label for="opt_${o.id}">${o.label}</label><select id="opt_${o.id}">${o.choices.map(c=>`<option value="${c.value}"${c.value===o.default?' selected':''}>${c.label}</option>`).join('')}</select></div>`).join('');
+  (TASK.options||[]).forEach(o=>$('opt_'+o.id).addEventListener('change',make));
+  $('rangeFields').innerHTML=TASK.ranges.map(r=>`<div class="field"><span class="lbl">${r.label}, od–do</span><div class="row"><input id="${r.id}Min" type="number" step="${r.step||1}" value="${r.min}" aria-label="${H.esc(r.label)} od"><input id="${r.id}Max" type="number" step="${r.step||1}" value="${r.max}" aria-label="${H.esc(r.label)} do"></div></div>`).join('');
+}
+function readRanges(){
+  const R={};
+  for(const r of TASK.ranges){
+    const min=Number($(r.id+'Min').value),max=Number($(r.id+'Max').value);
+    if(!Number.isFinite(min)||!Number.isFinite(max)||min>max||(r.lowest!==undefined&&min<r.lowest)){alert(`Zkontrolujte rozsah: ${r.label}. Hodnota „od“ nesmí být větší než „do“${r.lowest!==undefined?` a nejmenší povolená hodnota je ${H.f(r.lowest)}`:''}.`);return null}
+    R[r.id]={min,max,step:r.step||1};
+  }
+  return R;
+}
+/* při chybě v nastavení: náhled ukazuje dál předchozí varianty, ale stav to musí říct */
+function failStatus(){$('status').textContent=variants.length?'⚠ Nové varianty se nevytvořily – upravte nastavení. Náhled ukazuje předchozí varianty.':'⚠ Varianty se nevytvořily – upravte nastavení.'}
+function make(){
+  const R=readRanges();if(!R){failStatus();return}
+  const O={};(TASK.options||[]).forEach(o=>O[o.id]=$('opt_'+o.id).value);
+  const count=Math.min(30,Math.max(1,Math.round(Number($('count').value))||6));
+  const seen=new Set(),nove=[];let fails=0;   // nové varianty se převezmou, jen když se povedou
+  while(nove.length<count&&fails<2000){
+    const v=TASK.generate(R,H,O);
+    if(!v){fails++;continue}
+    const key=JSON.stringify(v);
+    if(seen.has(key)&&fails<1000){fails++;continue}  // přednostně různé varianty
+    seen.add(key);nove.push(v);
+  }
+  if(!nove.length){alert('Z těchto rozsahů nelze sestavit žádnou platnou variantu. Upravte rozsahy.');failStatus();return}
+  variants=nove;
+  $('status').textContent=variants.length<count?`Vytvořeno jen ${variants.length} variant – rozsahy jsou příliš úzké.`:(seen.size<variants.length?'Pozor: rozsahy jsou úzké, některé varianty se opakují.':`Vytvořeno ${variants.length} různých variant.`);
+  render();
+}
+function head(){return '<div class="sheet-head"><span>Datum: …………………</span><span>Třída: ……………</span><span>Jméno a příjmení: ………………………………………</span></div>'}
+function sheet(v,i,per){
+  const t=H.esc($('title').value.trim()||TASK.defaultTitle);
+  /* TASK.figure (nepovinné): obrázek – při 1 zadání na stránku pod textem, při 2 na stránku vpravo vedle místa na řešení */
+  const fig=TASK.figure?TASK.figure(v,H,i):'';
+  const body=fig&&per===2
+    ?`<div class="task">${TASK.task(v,H,i)}</div><div class="work-area"><div class="work-col"><p class="work-label">Řešení:</p><div class="work"></div></div><div class="fig">${fig}</div></div>`
+    :`<div class="task">${TASK.task(v,H,i)}${fig}</div><p class="work-label">Řešení:</p><div class="work"></div>`;
+  return `<article class="sheet">${head()}<h3>${t} – varianta ${i+1}</h3>${body}<p class="answer">${TASK.answer(v,H,i)}</p></article>`;
+}
+function render(){
+  if(!variants.length){$('pages').innerHTML='<p class="empty">Klikněte na „Vygenerovat nové varianty“.</p>';$('solutions').innerHTML='';return}
+  const per=Number($('perPage').value);const sheets=variants.map((v,i)=>sheet(v,i,per));const pages=[];
+  for(let i=0;i<sheets.length;i+=per){
+    const chunk=sheets.slice(i,i+per);
+    if(per===2&&chunk.length===1)chunk.push('<div class="sheet"></div>');
+    pages.push(`<section class="page ${per===2?'two':'one'}">${chunk.join('')}</section>`);
+  }
+  $('pages').innerHTML=pages.join('');
+  const t=H.esc($('title').value.trim()||TASK.defaultTitle);
+  $('solutions').innerHTML=`<div class="card"><h2 class="screen-h">Řešení pro učitele</h2><div class="sol-wrap"><h2 class="sol-title">${t} – řešení pro učitele</h2><div class="sol-grid">${variants.map((v,i)=>`<article class="sol"><h4>Varianta ${i+1}</h4>${TASK.solution(v,H,i)}</article>`).join('')}</div></div></div>`;
+  $('solutions').style.display=$('showSolutions').checked?'':'none';
+}
+function doPrint(mode){
+  if(!variants.length)return;
+  document.body.dataset.print=mode;
+  $('solutions').style.display=(mode==='tasks')?'none':'';
+  window.print();
+}
+window.addEventListener('afterprint',()=>{delete document.body.dataset.print;$('solutions').style.display=$('showSolutions').checked?'':'none'});
+setupPage();
+$('generate').addEventListener('click',make);
+$('perPage').addEventListener('change',render);
+$('title').addEventListener('input',render);
+$('showSolutions').addEventListener('change',render);
+$('printTasks').addEventListener('click',()=>doPrint('tasks'));
+$('printSolutions').addEventListener('click',()=>doPrint('solutions'));
+$('printAll').addEventListener('click',()=>doPrint('all'));
+make();
+</script>
+</body>
+</html>
